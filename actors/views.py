@@ -2,6 +2,7 @@ from django.shortcuts import render, get_object_or_404
 from django.core.paginator import Paginator
 from django.db.models import Count, Avg
 from actors.models import Actor, Movie
+from django.db.models import F
 
 
 def actor_list(request):
@@ -50,6 +51,11 @@ def movie_list(request):
     return render(request, "actors/movie_list.html", context)
 
 
+def movie_detail(request, slug):
+    movie = get_object_or_404(Movie, slug=slug)
+    return render(request, "actors/movie_detail.html", {"movie": movie})
+
+
 def statistics(request):
     # 1. Агрегация (aggregate) - средний возраст всех актеров
     avg_age_data = Actor.objects.aggregate(avg_age=Avg("age"))
@@ -70,11 +76,16 @@ def statistics(request):
         # Просто фильтруем по амплуа, чтобы цифры сходились
         role_actors = Actor.objects.filter(role_type=selected_role)
 
+    actors_with_future_age = Actor.objects.annotate(
+        future_age=F("age") + 5
+    )
+
     context = {
         "stats": stats,
         "total": total,
         "avg_age": avg_age,
         "selected_role": selected_role,
-        "role_actors": role_actors
+        "role_actors": role_actors,
+        "actors_with_future_age": actors_with_future_age
     }
     return render(request, "actors/statistics.html", context)

@@ -1,7 +1,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
     <div class="container">
         <a class="navbar-brand" href="{% url 'homepage:index' %}">
-            <i class="bi bi-camera-reels-fill text-warning"></i> ActorsSystem
+            <i class="bi bi-camera-reels-fill text-warning"></i> {{ site_name }}
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
@@ -12,7 +12,9 @@
                     <a class="nav-link" href="{% url 'homepage:index' %}">Главная</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{% url 'actors:list' %}">Актеры</a>
+                    <a class="nav-link" href="{% url 'actors:list' %}">
+                        Актеры ({{ actors_count }})
+                    </a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'actors:movies' %}">Фильмы</a>

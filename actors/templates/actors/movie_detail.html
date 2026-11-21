@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }}{% endblock %}
+{% block content %}
+    <div class="card shadow">
+        <div class="card-body">
+            <h1>{{ movie.title }} ({{ movie.year }})</h1>
+            <p>Жанр: {{ movie.genre }}</p>
+            <h4>Актеры:</h4>
+            <ul>
+                {% for actor in movie.actors.all %}
+                    <li>{{ actor.full_name }} (Статус: {{ actor.get_status_display }})</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% endblock %}

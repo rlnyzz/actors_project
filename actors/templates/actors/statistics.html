@@ -2,7 +2,7 @@
 {% block title %}Статистика{% endblock %}
 {% block content %}
     <h1 class="page-title">Статистика базы</h1>
-    
+
     <div class="row mb-5">
         <div class="col-md-12">
             <div class="card bg-primary text-white shadow border-0 rounded-4 text-center p-4">
@@ -24,8 +24,8 @@
                     <div class="list-group list-group-flush rounded-bottom-4">
                         {% for item in stats %}
                             <!-- Делаем ссылку с параметром role -->
-                            <a href="?role={{ item.role_type }}" 
-                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center fs-5 py-3 
+                            <a href="?role={{ item.role_type }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center fs-5 py-3
                                       {% if selected_role == item.role_type %}active{% endif %}">
                                 {{ item.role_type }}
                                 <span class="badge {% if selected_role == item.role_type %}bg-light text-dark{% else %}bg-secondary{% endif %} rounded-pill">
@@ -70,5 +70,17 @@
                 </div>
             {% endif %}
         </div>
+    </div>
+
+    <h4 class="mt-5">Возраст актеров через 5 лет (демонстрация F()):</h4>
+    <div class="row">
+        {% for actor in actors_with_future_age %}
+            <div class="col-md-4 mb-2">
+                <div class="card p-2 shadow-sm border-0">
+                    <strong>{{ actor.full_name }}</strong>:
+                    сейчас {{ actor.age }}, через 5 лет — <span class="text-primary">{{ actor.future_age }}</span>
+                </div>
+            </div>
+        {% endfor %}
     </div>
 {% endblock %}
