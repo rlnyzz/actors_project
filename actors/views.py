@@ -1,91 +1,120 @@
-from django.shortcuts import render, get_object_or_404
-from django.core.paginator import Paginator
-from django.db.models import Count, Avg
+from django.shortcuts import render
+from django.views.generic import (
+    ListView, DetailView, CreateView, UpdateView
+)
+from django.urls import reverse_lazy
+from django.db.models import Count, Q, Avg, F
+from actors_booking.utils import DataMixin
 from actors.models import Actor, Movie
-from django.db.models import F
 
 
-def actor_list(request):
-    actors_list = Actor.objects.all()
+# 1. Список актеров (ListView)
+class ActorListView(DataMixin, ListView):
+    model = Actor
+    template_name = "actors/actor_list.html"
+    context_object_name = "actors"
+    title_page = "База актеров"
 
-    search_query = request.GET.get("q", "").strip()
-    if search_query:
-        actors_list = actors_list.filter(full_name__icontains=search_query)
+    def get_queryset(self):
+        queryset = super().get_queryset()
 
-    sort_param = request.GET.get("sort", "name")
-    if sort_param == "age":
-        actors_list = actors_list.order_by("-age")
-    else:
-        actors_list = actors_list.order_by("full_name")
+        # 1. Поиск по имени
+        search_query = self.request.GET.get("q", "").strip()
+        if search_query:
+            queryset = queryset.filter(
+                Q(full_name__icontains=search_query) |
+                Q(role_type__icontains=search_query)
+            )
 
-    paginator = Paginator(actors_list, 4)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
+        # 2. СОРТИРОВКА (обновленный блок)
+        sort_param = self.request.GET.get("sort", "name")
 
-    context = {
-        "actors": page_obj,
-        "page_obj": page_obj,
-        "search_query": search_query,
-        "sort_param": sort_param,
-    }
-    return render(request, "actors/actor_list.html", context)
+        if sort_param == "age_desc":
+            queryset = queryset.order_by("-age")   # По убыванию
+        elif sort_param == "age_asc":
+            queryset = queryset.order_by("age")    # По возрастанию
+        else:
+            queryset = queryset.order_by("full_name") # По имени
 
-
-def actor_detail(request, actor_id):
-    # select_related здесь не нужен (нет ForeignKey), используем prefetch
-    actor = get_object_or_404(Actor, pk=actor_id)
-    movies = actor.movies.all()
-    context = {
-        "actor": actor,
-        "movies": movies
-    }
-    return render(request, "actors/actor_detail.html", context)
+        return queryset
 
 
-def movie_list(request):
-    # Используем values() для получения только нужных полей
-    movies = Movie.objects.prefetch_related("actors").all().order_by("-year")
-    context = {
-        "movies": movies
-    }
-    return render(request, "actors/movie_list.html", context)
+# 2. Детали актера (DetailView + DataMixin)
+class ActorDetailView(DataMixin, DetailView):
+    model = Actor
+    template_name = "actors/actor_detail.html"
+    context_object_name = "actor"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Динамический заголовок
+        return self.get_mixin_context(
+            context, title=f"Профиль: {self.object.full_name}"
+        )
 
 
-def movie_detail(request, slug):
-    movie = get_object_or_404(Movie, slug=slug)
-    return render(request, "actors/movie_detail.html", {"movie": movie})
+# 3. Список фильмов (ListView + DataMixin)
+class MovieListView(DataMixin, ListView):
+    model = Movie
+    template_name = "actors/movie_list.html"
+    context_object_name = "movies"
+    title_page = "Фильмография"
+    paginate_by = 6
 
 
-def statistics(request):
-    # 1. Агрегация (aggregate) - средний возраст всех актеров
-    avg_age_data = Actor.objects.aggregate(avg_age=Avg("age"))
-    avg_age = round(avg_age_data["avg_age"], 1) if avg_age_data["avg_age"] else 0
+# 4. Детали фильма (DetailView + DataMixin)
+class MovieDetailView(DataMixin, DetailView):
+    model = Movie
+    template_name = "actors/movie_detail.html"
+    context_object_name = "movie"
+    slug_url_kwarg = "slug"
+    slug_field = "slug"
 
-    # 2. Группировка (annotate) - количество по амплуа
-    stats = (
-        Actor.objects
-        .values("role_type")
-        .annotate(count=Count("id"))
-        .order_by("-count")
-    )
-    total = Actor.objects.count()
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(context, title=f"Фильм: {self.object.title}")
 
-    selected_role = request.GET.get("role")
-    role_actors = []
-    if selected_role:
-        # Просто фильтруем по амплуа, чтобы цифры сходились
-        role_actors = Actor.objects.filter(role_type=selected_role)
 
-    actors_with_future_age = Actor.objects.annotate(
-        future_age=F("age") + 5
-    )
+# 5. Статистика (TemplateView адаптированный)
+class StatisticsView(DataMixin, ListView):
+    model = Actor
+    template_name = "actors/statistics.html"
+    context_object_name = "stats"
+    title_page = "Статистика"
 
-    context = {
-        "stats": stats,
-        "total": total,
-        "avg_age": avg_age,
-        "selected_role": selected_role,
-        "role_actors": role_actors,
-        "actors_with_future_age": actors_with_future_age
-    }
-    return render(request, "actors/statistics.html", context)
+    def get_queryset(self):
+        return Actor.objects.values("role_type").annotate(count=Count("id")).order_by("-count")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["total"] = Actor.objects.count()
+        context["avg_age"] = round(Actor.objects.aggregate(avg=Avg("age"))["avg"] or 0, 1)
+        context["actors_with_future_age"] = Actor.objects.annotate(future_age=F("age") + 5)
+
+        selected_role = self.request.GET.get("role")
+        if selected_role:
+            context["selected_role"] = selected_role
+            context["role_actors"] = Actor.objects.filter(role_type=selected_role)
+
+        return context
+
+
+# 6. Создание актера (CreateView + DataMixin)
+class ActorCreateView(DataMixin, CreateView):
+    model = Actor
+    fields = ["full_name", "age", "role_type", "status"]
+    template_name = "actors/actor_form.html"
+    success_url = reverse_lazy("actors:list")
+    title_page = "Добавление актера"
+
+
+# 7. Редактирование актера (UpdateView + DataMixin)
+class ActorUpdateView(DataMixin, UpdateView):
+    model = Actor
+    fields = ["full_name", "age", "role_type", "status"]
+    template_name = "actors/actor_form.html"
+    success_url = reverse_lazy("actors:list")
+    title_page = "Редактирование актера"
+
+
+# 8. Главная страница (TemplateView + DataMixin) - в файле homepage/views.py

@@ -4,9 +4,11 @@ from . import views
 app_name = "actors"
 
 urlpatterns = [
-    path("", views.actor_list, name="list"),
-    path("<int:actor_id>/", views.actor_detail, name="detail"),
-    path("statistics/", views.statistics, name="statistics"),
-    path("movies/", views.movie_list, name="movies"),
-    path("movies/<slug:slug>/", views.movie_detail, name="movie_detail"),
+    path("", views.ActorListView.as_view(), name="list"),
+    path("<int:pk>/", views.ActorDetailView.as_view(), name="detail"),
+    path("<int:pk>/edit/", views.ActorUpdateView.as_view(), name="edit"),
+    path("create/", views.ActorCreateView.as_view(), name="create"),
+    path("movies/", views.MovieListView.as_view(), name="movies"),
+    path("movies/<slug:slug>/", views.MovieDetailView.as_view(), name="movie_detail"),
+    path("statistics/", views.StatisticsView.as_view(), name="statistics"),
 ]

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ actor.full_name }}{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 {% block content %}
     <div class="row justify-content-center">
         <div class="col-md-8">
@@ -7,8 +7,7 @@
                 <div class="card-body p-5">
                     <div class="d-flex align-items-center mb-4 border-bottom pb-4">
                         <div class="actor-avatar" style="width: 80px; height: 80px; font-size: 32px;">
-                            <!-- Берем первую букву имени -->
-                            {{ actor.full_name|first }}
+                            <i class="bi bi-person-fill"></i>
                         </div>
                         <div>
                             <h1 class="mb-0 fw-bold">{{ actor.full_name }}</h1>
@@ -24,18 +23,44 @@
                         <div class="col-sm-6 mb-3">
                             <h6 class="text-muted text-uppercase small fw-bold">Текущий статус</h6>
                             <p class="fs-5">
-                                {% if actor.is_active %}
+                                <!-- Проверка нового статуса -->
+                                {% if actor.status == "free" %}
                                     <span class="status-active"><i class="bi bi-check-circle-fill"></i> Свободен для съемок</span>
-                                {% else %}
+                                {% elif actor.status == "busy" %}
                                     <span class="status-inactive"><i class="bi bi-x-circle-fill"></i> Занят на проекте</span>
+                                {% elif actor.status == "vacation" %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-sun-fill"></i> В отпуске</span>
                                 {% endif %}
                             </p>
                         </div>
                     </div>
                     
-                    <a href="{% url 'actors:list' %}" class="btn btn-light border rounded-pill px-4">
-                        <i class="bi bi-arrow-left"></i> Назад к списку
-                    </a>
+                    <!-- Блок фильмографии -->
+                    <div class="mb-4">
+                        <h6 class="text-muted text-uppercase small fw-bold">Фильмография</h6>
+                        <ul class="list-group list-group-flush">
+                            {% for movie in actor.movies.all %}
+                                <li class="list-group-item bg-transparent px-0">
+                                    <i class="bi bi-film text-secondary"></i> 
+                                    <a href="{% url 'actors:movie_detail' movie.slug %}" class="text-decoration-none">
+                                        {{ movie.title }} ({{ movie.year }})
+                                    </a>
+                                </li>
+                            {% empty %}
+                                <li class="list-group-item bg-transparent px-0 text-muted">Актер пока не снимался в фильмах.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <div class="mt-4">
+                        <a href="{% url 'actors:list' %}" class="btn btn-outline-secondary rounded-pill px-4">
+                            <i class="bi bi-arrow-left"></i> Назад к списку
+                        </a>
+                        <!-- Кнопка редактирования -->
+                        <a href="{% url 'actors:edit' actor.pk %}" class="btn btn-primary rounded-pill px-4 ms-2">
+                            <i class="bi bi-pencil"></i> Редактировать
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

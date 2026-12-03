@@ -1,8 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Список актеров{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 {% block content %}
-    <div class="d-flex justify-content-between align-items-center">
-        <h1 class="page-title">База актеров</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <!-- Заголовок берется из DataMixin -->
+            <h1 class="page-title mb-0">{{ title }}</h1>
+            <!-- Кнопка добавления -->
+            <a href="{% url 'actors:create' %}" class="btn btn-success btn-sm rounded-pill mt-2">
+                <i class="bi bi-plus-lg"></i> Добавить актера
+            </a>
+        </div>
         <span class="badge bg-primary fs-6 rounded-pill px-3 py-2">
             Всего: {{ page_obj.paginator.count }}
         </span>
@@ -20,18 +27,21 @@
                            id="q" 
                            name="q" 
                            placeholder="Например: Джонни" 
-                           value="{{ search_query }}">
+                           value="{{ request.GET.q|default:'' }}">
                 </div>
                 
                 <!-- Выбор сортировки -->
                 <div class="col-md-4">
                     <label for="sort" class="form-label text-muted small fw-bold">Сортировка</label>
                     <select id="sort" name="sort" class="form-select">
-                        <option value="name" {% if sort_param == 'name' %}selected{% endif %}>
+                        <option value="name" {% if request.GET.sort == 'name' or not request.GET.sort %}selected{% endif %}>
                             По имени (А-Я)
                         </option>
-                        <option value="age" {% if sort_param == 'age' %}selected{% endif %}>
+                        <option value="age_desc" {% if request.GET.sort == 'age_desc' %}selected{% endif %}>
                             По возрасту (по убыванию)
+                        </option>
+                        <option value="age_asc" {% if request.GET.sort == 'age_asc' %}selected{% endif %}>
+                            По возрасту (по возрастанию)
                         </option>
                     </select>
                 </div>
@@ -62,13 +72,13 @@
         {% endfor %}
     </div>
 
-    <!-- БЛОК ПАГИНАЦИИ -->
+    <!-- БЛОК ПАГИНАЦИИ (с сохранением GET-параметров) -->
     {% if page_obj.has_other_pages %}
     <nav aria-label="Page navigation" class="mt-4">
         <ul class="pagination justify-content-center">
             {% if page_obj.has_previous %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if sort_param %}&sort={{ sort_param }}{% endif %}">Назад</a>
+                    <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Назад</a>
                 </li>
             {% else %}
                 <li class="page-item disabled"><span class="page-link">Назад</span></li>
@@ -78,7 +88,7 @@
 
             {% if page_obj.has_next %}
                 <li class="page-item">
-                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if sort_param %}&sort={{ sort_param }}{% endif %}">Вперед</a>
+                    <a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Вперед</a>
                 </li>
             {% else %}
                 <li class="page-item disabled"><span class="page-link">Вперед</span></li>
